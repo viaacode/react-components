@@ -48,7 +48,8 @@
     "licenses": "license-checker --csv --out licenses.csv",
     "snyk-protect": "snyk protect",
     "dead-code-elimination": "cross-env NODE_OPTIONS=--max-old-space-size=8192 knip",
-    "bump": "bump-package-versions --part=patch --strategy=highest ./package.json"
+    "bump": "bump-package-versions --part=patch --strategy=highest ./package.json",
+    "publish:registry": "node scripts/publish.mjs"
   },
   "peerDependencies": {
     "@emotion/react": "11.14.0",
