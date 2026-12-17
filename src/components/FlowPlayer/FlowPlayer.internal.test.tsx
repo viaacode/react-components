@@ -1,6 +1,8 @@
-import { render } from '@testing-library/react';
+import { act, render } from '@testing-library/react';
 
+import type { ControlBarProps } from './Controls/ControlBar.types';
 import FlowPlayerInternal from './FlowPlayer.internal';
+import type { FlowplayerSourceListSchema, FlowplayerTrackSchema } from './FlowPlayer.types';
 
 // Flowplayer drives a real <video>, which jsdom can't play: the player it hands back is a bare video
 // element in the container, like the real one (the player is the video.fp-engine element itself)
@@ -25,7 +27,7 @@ jest.mock('@flowplayer/player', () => {
 	});
 	return {
 		__esModule: true,
-		default: Object.assign(() => withPlugins, { i18n: {} }),
+		default: Object.assign(() => withPlugins, { i18n: {}, events: { CUEPOINTS: 'cuepoints' } }),
 	};
 });
 jest.mock('@flowplayer/player/plugins/audio', () => ({ __esModule: true, default: {} }));
@@ -40,6 +42,11 @@ jest.mock('@flowplayer/player/plugins/playlist', () => ({
 jest.mock('@flowplayer/player/plugins/speed', () => ({ __esModule: true, default: {} }));
 jest.mock('@flowplayer/player/plugins/subtitles', () => ({ __esModule: true, default: {} }));
 jest.mock('./FlowPlayer.commands', () => ({ registerCommands: jest.fn() }));
+// The control bar drives the real player; these tests only look at the props it gets
+const mockControlBar = jest.fn((_props: ControlBarProps) => null);
+jest.mock('./Controls/ControlBar', () => ({
+	ControlBar: (props: ControlBarProps) => mockControlBar(props),
+}));
 
 const renderPlayer = (onReady?: (video: HTMLVideoElement) => void) =>
 	render(<FlowPlayerInternal src="https://example.com/video.mp4" type="video" onReady={onReady} />);
@@ -215,5 +222,87 @@ describe('<FlowPlayer /> onSubtitleTrackChange', () => {
 		track.is_active = true;
 
 		expect(() => emitUpdated()).not.toThrow();
+	});
+});
+
+describe('<FlowPlayer /> playlist item subtitles', () => {
+	const tracks: FlowplayerTrackSchema[] = [
+		{ default: true, label: 'Nederlands', src: 'https://example.com/subtitles.vtt' },
+	];
+	const playlist: FlowplayerSourceListSchema = {
+		type: 'flowplayer/playlist',
+		items: [
+			{
+				src: 'https://example.com/with-subtitles.mp4',
+				title: 'With subtitles',
+				category: 'video' as FlowplayerSourceListSchema['items'][number]['category'],
+				provider: '',
+				poster: '',
+				subtitles: { tracks },
+			},
+			{
+				src: 'https://example.com/without-subtitles.mp4',
+				title: 'Without subtitles',
+				category: 'video' as FlowplayerSourceListSchema['items'][number]['category'],
+				provider: '',
+				poster: '',
+			},
+		],
+	};
+
+	const lastControlBarProps = (): ControlBarProps =>
+		mockControlBar.mock.calls[mockControlBar.mock.calls.length - 1][0];
+
+	beforeEach(() => {
+		mockCreatePlayer.mockClear();
+		mockControlBar.mockClear();
+		jest.spyOn(HTMLMediaElement.prototype, 'pause').mockImplementation(() => undefined);
+	});
+
+	afterEach(() => {
+		jest.restoreAllMocks();
+	});
+
+	it('passes the subtitles of the active playlist item to the custom controls', () => {
+		render(<FlowPlayerInternal src={playlist} type="video" controlsVariant="custom" />);
+
+		expect(lastControlBarProps().hasSubtitles).toBe(true);
+		expect(lastControlBarProps().subtitles).toBe(tracks);
+
+		const player = mockCreatePlayer.mock.results[0].value;
+		Object.assign(player, { emit: jest.fn(), opts: {} });
+		const [, handlePlaylistNext] = player.on.mock.calls.find(
+			([event]: [string]) => event === 'playlistnext'
+		);
+		act(() => handlePlaylistNext({ detail: { next_index: 1 } }));
+
+		expect(lastControlBarProps().hasSubtitles).toBe(false);
+		expect(lastControlBarProps().subtitles).toBeUndefined();
+	});
+
+	it('does not use the subtitles prop for a playlist', () => {
+		render(
+			<FlowPlayerInternal
+				src={{ ...playlist, items: [playlist.items[1]] }}
+				type="video"
+				controlsVariant="custom"
+				subtitles={tracks}
+			/>
+		);
+
+		expect(lastControlBarProps().hasSubtitles).toBe(false);
+	});
+
+	it('still uses the subtitles prop for a single video', () => {
+		render(
+			<FlowPlayerInternal
+				src="https://example.com/video.mp4"
+				type="video"
+				controlsVariant="custom"
+				subtitles={tracks}
+			/>
+		);
+
+		expect(lastControlBarProps().subtitles).toBe(tracks);
 	});
 });

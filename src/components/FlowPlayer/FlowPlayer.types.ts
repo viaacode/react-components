@@ -85,6 +85,12 @@ export interface FlowplayerSourceItem {
 	provider: string;
 	poster: string;
 	cuepoints?: Cuepoints;
+	/**
+	 * Subtitles of this playlist item
+	 * Flowplayer applies a playlist item as config when it switches to it, so these tracks only show while this item plays.
+	 * The `subtitles` prop of the player is not used for playlists.
+	 */
+	subtitles?: { tracks: FlowplayerTrackSchema[] };
 }
 
 export interface FlowplayerCommand {

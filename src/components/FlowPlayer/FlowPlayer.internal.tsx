@@ -709,6 +709,11 @@ const FlowPlayerInternal: FunctionComponent<FlowPlayerProps> = ({
 
 	const playlistItems = useMemo(() => (src as FlowplayerSourceListSchema)?.items, [src]);
 
+	// Flowplayer swaps the subtitle tracks per playlist item, so the custom controls follow the active item
+	const activeSubtitles = isPlaylist
+		? playlistItems?.[activeItemIndex]?.subtitles?.tracks
+		: subtitles;
+
 	const playerHtml = useMemo(
 		() => (
 			<>
@@ -739,8 +744,8 @@ const FlowPlayerInternal: FunctionComponent<FlowPlayerProps> = ({
 							playerInstance={_player}
 							config={customControlsConfig}
 							isAudio={isAudio}
-							hasSubtitles={!!subtitles?.length}
-							subtitles={subtitles}
+							hasSubtitles={!!activeSubtitles?.length}
+							subtitles={activeSubtitles}
 							cuepoints={cuepointsForBar}
 							speed={speed}
 							containerRef={videoContainerRef}
@@ -788,7 +793,7 @@ const FlowPlayerInternal: FunctionComponent<FlowPlayerProps> = ({
 			_player,
 			cuepointsForBar,
 			speed,
-			subtitles,
+			activeSubtitles,
 			customControls,
 			handleReplayClicked,
 			handlePlayClicked,
