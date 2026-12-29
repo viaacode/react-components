@@ -307,6 +307,12 @@ $fp-dragger-width: 1em; // em because flowplayer uses em units
 		&.c-video-player-inner--controls-hidden .fp-ui::before {
 			opacity: 0;
 		}
+
+		// Native only shows the play/pause icon for a hardcoded 300ms after a click (`is-toggling`),
+		// which is too short to notice. Delay the fade-out, so it stays visible for about a second (ARC-4199)
+		&:not(.is-toggling, .is-waiting, .is-seeking) .fp-switch {
+			transition: opacity 0.2s ease 0.5s;
+		}
 	}
 
 	.fp-controls:hover .fp-dragger {
