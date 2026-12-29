@@ -38,6 +38,18 @@ const Table = <RowDataType extends TableData>({
 	// onSortChange is called with an empty sort on mount, which resets the sort of the consumer
 	const [sorting, setSorting] = useState<SortingState>(options.initialState?.sorting ?? []);
 
+	// Follow the sorting of the consumer when it changes, eg: the back button of the browser changes the sort order in the url
+	// This happens during rendering, so onSortChange is never called with the old sorting, which would undo the change
+	const consumerSorting = options.initialState?.sorting ?? [];
+	const consumerSortingKey = JSON.stringify(consumerSorting);
+	const [lastConsumerSortingKey, setLastConsumerSortingKey] = useState(consumerSortingKey);
+	if (consumerSortingKey !== lastConsumerSortingKey) {
+		setLastConsumerSortingKey(consumerSortingKey);
+		if (consumerSortingKey !== JSON.stringify(sorting)) {
+			setSorting(consumerSorting);
+		}
+	}
+
 	const bem = bemCls.bind(root);
 	const rootCls = clsx(className, root, getVariantClasses(root, variants));
 	const trBodyClass = clsx(bem('row'), bem('row', 'body'));

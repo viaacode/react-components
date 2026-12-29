@@ -130,6 +130,52 @@ describe('<Table />', () => {
 		expect(onSortChange.mock.calls[1]).toEqual(['created_at', 'asc']);
 	});
 
+	it('Should follow the sorting of the consumer when it changes', () => {
+		const onSortChange = jest.fn();
+		const getProps = (desc: boolean, onSort: typeof onSortChange): TableProps<TableData> => ({
+			options: {
+				columns: mockColumns as TableProps<TableData>['options']['columns'],
+				data: mockData,
+				initialState: { sorting: [{ id: 'created_at', desc }] },
+			},
+			sortingIcons: { asc: 'arrow-up', desc: 'arrow-down', default: '' },
+			onSortChange: onSort,
+		});
+
+		const { rerender } = render(<Table {...getProps(true, onSortChange)} />);
+		expect(screen.getByText(/arrow-down/)).toBeInTheDocument();
+
+		// eg: the back button of the browser, for a consumer that creates a new onSortChange when the sort order changes
+		const newOnSortChange = jest.fn();
+		rerender(<Table {...getProps(false, newOnSortChange)} />);
+
+		expect(screen.getByText(/arrow-up/)).toBeInTheDocument();
+		expect(screen.queryByText(/arrow-down/)).not.toBeInTheDocument();
+		// The old sorting would undo the change of the consumer
+		expect(newOnSortChange.mock.calls).toEqual([['created_at', 'asc']]);
+	});
+
+	it('Should keep the sorting of the user when the consumer passes the same sorting again', () => {
+		const onSortChange = jest.fn();
+		const getProps = (): TableProps<TableData> => ({
+			options: {
+				columns: mockColumns as TableProps<TableData>['options']['columns'],
+				data: mockData,
+				initialState: { sorting: [{ id: 'created_at', desc: true }] },
+			},
+			onSortChange,
+		});
+
+		const { rerender } = render(<Table {...getProps()} />);
+		fireEvent.click(screen.getByText(/Created at/));
+		rerender(<Table {...getProps()} />);
+
+		expect(onSortChange.mock.calls).toEqual([
+			['created_at', 'desc'],
+			['created_at', 'asc'],
+		]);
+	});
+
 	it('Should keep track of and communicate sorting state', () => {
 		const onSortChange = jest.fn();
 
