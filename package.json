@@ -1,6 +1,6 @@
 {
   "name": "@meemoo/react-components",
-  "version": "6.0.44",
+  "version": "6.0.45",
   "sideEffects": [
     "*.css"
   ],
